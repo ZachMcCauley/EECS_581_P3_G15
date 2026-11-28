@@ -38,79 +38,86 @@ def TileSwap(Tile1, Tile2):
 
 d = (Vector2Int.Right(), Vector2Int.Up())
 def _findMatch(grid, minLen = 3):
-    # hold currently found matches
-    matches = []
-    usedPos=set() 
-    #check for powerup special matches first 
-    shapes=[("T", TSHAPE), ("L", LSHAPE)] 
-    '''generally: does to every position in grid, 
-    tries the shape at that position and its orientations and that they have the same matching item, 
-    then saves positions
-    '''
+    candidates = []
+    shapes = [("T", TSHAPE), ("L", LSHAPE)]
+
+    #searches for T and L shapes in all orientations
     for pos in grid.AllPositions():
-        # Check special shapes first. Some orientations have an empty
-        # top-left anchor, so don't skip this position based on its tile.
         for shapeName, shape in shapes:
-            for orientation in getAllOrientations(shape):
+            for orientation in getAllOrientations(shape):  #orientation check starts
                 if not matchedShape(grid, pos, orientation):
                     continue
 
-                matchedPos = [
+                positions = [
                     pos + Vector2Int(x, y)
                     for x, y in orientation
                 ]
-                if any(matchPos in usedPos for matchPos in matchedPos):
-                    continue
-
                 intersectionOffset = findIntersection(orientation)
-                intersectionPos = (
+                intersection = (
                     pos + Vector2Int(*intersectionOffset)
                     if intersectionOffset is not None
                     else None
                 )
-                matches.append({
+                candidates.append({
                     "type": shapeName,
-                    "positions": matchedPos,
-                    "intersection": intersectionPos,
+                    "positions": positions,
+                    "intersection": intersection,
                 })
-                usedPos.update(matchedPos)
 
-        # Straight-line scanning still needs a non-empty starting tile.
-        tile = grid.GetTileByPosition(pos)
-        if tile.item is None:
-            continue
-                    
-    
-    for direction in d: # scan all directions
+    #collect maximal horizontal and vertical runs for line matches
+    for direction in d:
         for pos in grid.AllPositions():
             tile = grid.GetTileByPosition(pos)
             if tile.item is None:
                 continue
-            # make sure not already part of match
-            if any(pos in match["positions"] for match in matches): #matches is now dictionary so had to adjust 
-                continue
-            currentMatch = [pos]
-            nextPos = pos + direction # go next
-            while grid.ContainsPosition(nextPos): # scan
+
+            previousPos = pos - direction
+            if grid.ContainsPosition(previousPos):
+                previousTile = grid.GetTileByPosition(previousPos)
+                if previousTile.item is not None and previousTile.item == tile.item:
+                    continue
+
+            run = [pos]
+            nextPos = pos + direction
+            while grid.ContainsPosition(nextPos):
                 nextTile = grid.GetTileByPosition(nextPos)
-                if nextTile.item is not None and nextTile.item == tile.item: # check it exists and matches
-                    currentMatch.append(nextPos)
-                    nextPos += direction
-                else:
+                if nextTile.item is None or nextTile.item != tile.item:
                     break
-                
-         
-            if len(currentMatch)>=minLen: #classify the line based on its length
-                if len(currentMatch)>=5:
-                    shapeName="LINE5"
-                elif len(currentMatch)==4:
-                    shapeName="LINE4"
+                run.append(nextPos)
+                nextPos += direction
+
+            if len(run) >= minLen:
+                if len(run) >= 5:
+                    matchType = "LINE5"
+                elif len(run) == 4:
+                    matchType = "LINE4"
                 else:
-                    shapeName="LINE3"
-                matches.append({"type": shapeName, "positions": currentMatch})
-                for matchP in currentMatch: 
-                    usedPos.add(matchP)
-    return matches
+                    matchType = "LINE3"
+
+                candidates.append({
+                    "type": matchType,
+                    "positions": run,
+                })
+
+    #lower values indicate higher priority
+    priority = {"T": 1, "L": 1, "LINE5": 0, "LINE4": 2, "LINE3": 3} 
+    candidates.sort(
+        key=lambda match: (
+            priority[match["type"]],
+            -len(match["positions"]),
+        )
+    )
+
+    selected = []
+    occupied = set()
+    for match in candidates:
+        positions = set(match["positions"])
+        if positions & occupied:
+            continue
+        selected.append(match)  
+        occupied.update(positions)
+
+    return selected
 
 
 def clearMatch(grid, win_con ,minLen = 3, powerupPos=None) -> int: #get rid of tiles that are matched from grid 
@@ -215,17 +222,20 @@ def getAllOrientations(shape):
         current=rotateShape(current) #rotate before next iteration 
     return orientations #all possible orientations 
 
-def findIntersection(shape):
-    #Gets the intersection of T and L matches.
-    for candidate in shape:
-        cx, cy = candidate
-        neighbor_count = sum(
-            (nx, ny) in shape
-            and abs(nx - cx) + abs(ny - cy) == 1
-            for nx, ny in shape
+def findIntersection(shape): #finds intersection of T and L shapes
+    shapeSet = set(shape)
+
+    for x, y in shape:
+        hasHorizontalNeighbor = (
+            (x - 1, y) in shapeSet or (x + 1, y) in shapeSet
         )
-        if neighbor_count >= 2:
-            return candidate
+        hasVerticalNeighbor = (
+            (x, y - 1) in shapeSet or (x, y + 1) in shapeSet
+        )
+
+        if hasHorizontalNeighbor and hasVerticalNeighbor:
+            return (x, y)
+
     return None
 
 def matchedShape(grid, startPos, shape): #check that a given shape has all the same tiles otherwise its not a match 
