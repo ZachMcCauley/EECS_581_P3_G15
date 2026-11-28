@@ -48,40 +48,37 @@ def _findMatch(grid, minLen = 3):
     then saves positions
     '''
     for pos in grid.AllPositions():
-        tile = grid.GetTileByPosition(pos)
-        if tile.item is None: continue #error check 
-       
-        # make sure not already part of match
-        if any(pos in match for match in matches):
-            continue
-        for shapeName, shape in shapes: #check special shapes T,L and their orientations 
-            orientations=getAllOrientations(shape) #get all possible types of the shape 
-            for orientation in orientations: #for each shape... 
-                if matchedShape(grid, pos, orientation): #...if its valid, check and append it 
-                    matchedPos=[] 
-                    for x,y in orientation: 
-                        checkPos=pos+Vector2Int(x,y) 
-                        matchedPos.append(checkPos) 
+        # Check special shapes first. Some orientations have an empty
+        # top-left anchor, so don't skip this position based on its tile.
+        for shapeName, shape in shapes:
+            for orientation in getAllOrientations(shape):
+                if not matchedShape(grid, pos, orientation):
+                    continue
 
-                        # Find the intersection within this specific orientation
-                    intersectionOffset = findIntersection(orientation)
-                    intersectionPos = (
-                        pos + Vector2Int(*intersectionOffset)
-                        if intersectionOffset is not None
-                        else None
-                    )
-                        
-                    repeat=False #cant use tile for two diff matches; this prevents it 
-                    for matchP in matchedPos: #if find that already accounted for then break current loop 
-                        if matchP in usedPos: 
-                            repeat=True 
-                            break 
-                    if repeat: continue 
-                    
-                    matches.append({"type": shapeName, "positions": matchedPos, "intersection": intersectionPos}) #new way of saving match 
-                    for matchP in matchedPos: 
-                        usedPos.add(matchP)
-                    
+                matchedPos = [
+                    pos + Vector2Int(x, y)
+                    for x, y in orientation
+                ]
+                if any(matchPos in usedPos for matchPos in matchedPos):
+                    continue
+
+                intersectionOffset = findIntersection(orientation)
+                intersectionPos = (
+                    pos + Vector2Int(*intersectionOffset)
+                    if intersectionOffset is not None
+                    else None
+                )
+                matches.append({
+                    "type": shapeName,
+                    "positions": matchedPos,
+                    "intersection": intersectionPos,
+                })
+                usedPos.update(matchedPos)
+
+        # Straight-line scanning still needs a non-empty starting tile.
+        tile = grid.GetTileByPosition(pos)
+        if tile.item is None:
+            continue
                     
     
     for direction in d: # scan all directions
@@ -125,38 +122,28 @@ def clearMatch(grid, win_con ,minLen = 3, powerupPos=None) -> int: #get rid of t
         matchType=pattern["type"] #use later when we decide types of powerups 
         intersectionPos = pattern.get("intersection")  # Get the intersection position if it exists
         preservedPos = pattern.get("intersection")
-        if matchType in ("LINE4", "LINE5") and powerupPos in pattern["positions"]:
+        if matchType in ("LINE4", "LINE5") and powerupPos is not None and powerupPos in pattern["positions"]:
             preservedPos = powerupPos
-        for pos in pattern["positions"]: #now _findMatch() returns a dictionary with types of powerups/regular matches 
-            tile = grid.GetTileByPosition(pos)
-            if intersectionPos is not None and pos == intersectionPos:
+
+        for pos in pattern["positions"]:
+            if preservedPos is not None and pos == preservedPos:
                 continue
+
+            tile = grid.GetTileByPosition(pos)
             if tile.item is not None:
                 tile.item.OnClear(pos)
-                for key in win_con.keys():
-                    if key == tile.item.name:
-                        if win_con[key] > 0:
-                            win_con[key] -= 1
+                for key in win_con:
+                    if key == tile.item.name and win_con[key] > 0:
+                        win_con[key] -= 1
             tile.item = None
-        
-        if intersectionPos is not None:
-            tile = grid.GetTileByPosition(intersectionPos)
-
-            if tile.item is not None:
-                tile.item = PowerUp(
-                    base_item=tile.item,
-                    powerup_type=matchType,
-                    sprite = ResourceManager.Instance.GetItem("rainbow_powerup").convert_alpha()
-                )
 
         if preservedPos is not None:
             tile = grid.GetTileByPosition(preservedPos)
-
             if tile.item is not None:
                 tile.item = PowerUp(
                     base_item=tile.item,
                     powerup_type=matchType,
-                    sprite=ResourceManager.Instance.GetItem("rainbow_powerup"),
+                    sprite=ResourceManager.Instance.GetItem("rainbow_powerup").convert_alpha(),
                 )
 
             #discussed: need to find tile that will hold the powerup tile instead of just clearing everything 
@@ -242,18 +229,21 @@ def findIntersection(shape):
     return None
 
 def matchedShape(grid, startPos, shape): #check that a given shape has all the same tiles otherwise its not a match 
-    firstTile=grid.GetTileByPosition(startPos) #get tile at the start of the shape; defined differently for each shape 
-    if firstTile.item is None: #error check 
+    firstPos = startPos + Vector2Int(*shape[0])
+    if not grid.ContainsPosition(firstPos):
         return False
-    for x, y in shape: #check every tile in the shape 
-        checkPos=startPos+Vector2Int(x, y) #AI assist 
-        if not grid.ContainsPosition(checkPos): #check that position is in grid 
+
+    firstTile = grid.GetTileByPosition(firstPos)
+    if firstTile.item is None:
+        return False
+
+    for x, y in shape:
+        checkPos = startPos + Vector2Int(x, y)
+        if not grid.ContainsPosition(checkPos):
             return False
 
-        checkTile=grid.GetTileByPosition(checkPos)
-        if checkTile.item is None: #emty tile 
+        checkTile = grid.GetTileByPosition(checkPos)
+        if checkTile.item is None or checkTile.item != firstTile.item:
             return False
 
-        if checkTile.item!=firstTile.item: #check that tiles match 
-            return False
-    return True #if all checks pass then return true 
+    return True
