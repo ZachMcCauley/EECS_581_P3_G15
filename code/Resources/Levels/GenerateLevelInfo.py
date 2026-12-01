@@ -5,11 +5,9 @@ import os
 
 def IndicateGridTiles(file):
     file.write("Positions:\n")
-    for x in range(0, 11):
-        for y in range(0, 11):
+    for x in range(0, 6):
+        for y in range(0, 6):
             pos = Vector2Int(x, y)
-            if pos.ManhattanDistance(Vector2Int(5, 5)) > 5:
-                continue
             reprStr = repr(pos) + "\n"
             file.write(reprStr)
 
