@@ -35,7 +35,9 @@ class GameplayManager(GameManager):
         self.timeSinceLastMove = 0
         self.blinkLambda = lambda : random.gauss(7000, 1000)
         self.blinkTimer = self.blinkLambda()
+        self.curLevel = level_num
     def FormFromLevelInfo(self, level_num=None):
+        self.curLevel = level_num
         filename = "./Resources/Levels/level-" + str(level_num) + ".lvl"
         if level_num is None or not os.path.isfile(filename):
             # Also form our grid.
@@ -85,6 +87,7 @@ class GameplayManager(GameManager):
         if won and self.grid.IsStable() and not hasMatches:
             self.inGameLoop = False
             print("Game Won")
+            self.resourceManager.UpdateData(self.curLevel) #update level completion data file
             return
         if self.rem_moves <= 0 and self.grid.IsStable() and not hasMatches:
             self.inGameLoop = False

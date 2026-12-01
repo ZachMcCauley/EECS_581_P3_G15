@@ -28,3 +28,18 @@ class ResourceManager:
         return self.cursorSprite
     def GetCat(self, name = "catLand"):
         return self.catLand[name]
+    def UpdateData(self, level_num = None, score = 0):
+        gameData = {}
+        try:
+            with open("./Resources/GameData/gameprogress.data") as f:
+                for line in f:
+                    line = line.split()
+                    gameData[int(line[0])] = int(line[1])
+            if level_num is not None and score > gameData[level_num]:
+                gameData[level_num] = score
+        except:
+            if level_num is not None:
+                gameData[level_num] = score
+        with open("./Resources/GameData/gameprogress.data", "w") as f:
+            for key, value in gameData.items():
+                f.write(str(key) + " " + str(value) + "\n")
