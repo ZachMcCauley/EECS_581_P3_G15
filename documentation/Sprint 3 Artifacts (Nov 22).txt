@@ -12,3 +12,8 @@ Determine score for matches, and keep a running score total (during the level).
 
 Saving High Scores (3 story points)
 Keep a high score for each level (outside of the levels).
+
+Win/Lose Screen (3 story points)
+When a level ends, show a screen on top of the level that says whether the player won or lost, along with the level name and how it went (moves left after a win, or the goal
+they needed after a loss). There should be options to retry the level, go back to the level select screen, and go to the next level (only shown after a win, and only if
+there is a next level).

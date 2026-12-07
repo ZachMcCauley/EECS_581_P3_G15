@@ -1,3 +1,4 @@
+#note: EndLevel() and the win/lose screen hookup were added by Jett Viduya, assisted by Claude Opus 5.5 (drafting + syntax), all ideas are provided by human + understood/checked (12/4/26)
 import pygame.mouse
 #import Grid.TileSwap
 #import Grid.TileClear
@@ -85,13 +86,13 @@ class GameplayManager(GameManager):
         won = self.HasWon()
         hasMatches = len(_findMatch(self.grid, 3)) > 0
         if won and self.grid.IsStable() and not hasMatches:
-            self.inGameLoop = False
             print("Game Won")
             self.resourceManager.UpdateData(self.curLevel) #update level completion data file
+            self.EndLevel(True)
             return
         if self.rem_moves <= 0 and self.grid.IsStable() and not hasMatches:
-            self.inGameLoop = False
             print("Game Lost")
+            self.EndLevel(False)
             return
         if pygame.mouse.get_pressed()[0]:
             selectingTile = self.grid.GetMousePositionInGrid()
@@ -173,6 +174,14 @@ class GameplayManager(GameManager):
         pauseSprite = pygame.transform.scale_by(self.resourceManager.pauseButton, 2)
         self.screen.blit(pauseSprite, self.pauseRect)
         self.grid.Render(self.screen, self.gridSpace, self.timeSinceLastTick)
+    #opens the win/lose screen on top of the level; that screen decides what happens next
+    def EndLevel(self, won):
+        if self.surrenderControl:
+            return
+        #imported here because WinLoseScreen also imports this file
+        from GameManagers.WinLoseScreen import WinLoseScreen
+        self.surrenderControl = True
+        self.owner.AddGameManager(WinLoseScreen, won, self.curLevel, self.rem_moves)
     def DoPause(self):
         if not self.surrenderControl and self.inGameLoop:
             # Pause the game
