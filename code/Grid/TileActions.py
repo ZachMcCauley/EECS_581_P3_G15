@@ -7,7 +7,7 @@ authors: em, emilia davis,
 checked work and compatability with deepseek AI and chatGPT 
 """
 '''
-Written by Emilia Davis
+Powerup Execution + Match Finding by Emilia Davis
 Assisted by Claude Sonnet 5.5.
 Ideas provided by a human.
 All generated code understood and checked.
@@ -120,44 +120,106 @@ def _findMatch(grid, minLen = 3):
     return selected
 
 
-def clearMatch(grid, win_con ,minLen = 3, powerupPos=None) -> int: #get rid of tiles that are matched from grid 
+def _clearTile(grid, win_con, pos):
+    tile = grid.GetTileByPosition(pos)
+    if tile.item is not None: # ignore if empty tile
+        tile.item.OnClear(pos)
+        if tile.item.name in win_con and win_con[tile.item.name] > 0: # dec win con score if valid item
+            win_con[tile.item.name] -= 1
+    tile.item = None # remove item
+
+
+def clearMatch(grid, win_con, minLen = 3, powerupPos=None) -> int: #get rid of tiles that are matched from grid 
     #do not match tiles while grid is unstable
     if not grid.IsStable():
         return 0
     matched = _findMatch(grid, minLen)
     for pattern in matched:
-        matchType=pattern["type"] #use later when we decide types of powerups 
-        intersectionPos = pattern.get("intersection")  # Get the intersection position if it exists
-        preservedPos = pattern.get("intersection")
-        if matchType in ("LINE4", "LINE5") and powerupPos is not None and powerupPos in pattern["positions"]:
-            preservedPos = powerupPos
+        matchType = pattern["type"]
+        positions = pattern["positions"]
 
-        for pos in pattern["positions"]:
-            if preservedPos is not None and pos == preservedPos:
+        #pick the tile that survives and becomes a powerup
+        preservedPos = pattern.get("intersection")  # T and L (None for LINE3)
+        if matchType in ("LINE4", "LINE5"):
+            if powerupPos is not None and powerupPos in positions:
+                preservedPos = powerupPos
+            else:
+                preservedPos = positions[len(positions) // 2]  # fallback for cascades / other swapped tile
+
+        for pos in positions:
+            if preservedPos is not None and pos == preservedPos:  # None guard fixes the crash
                 continue
-
-            tile = grid.GetTileByPosition(pos)
-            if tile.item is not None:
-                tile.item.OnClear(pos)
-                for key in win_con:
-                    if key == tile.item.name and win_con[key] > 0:
-                        win_con[key] -= 1
-            tile.item = None
+            _clearTile(grid, win_con, pos)
 
         if preservedPos is not None:
             tile = grid.GetTileByPosition(preservedPos)
             if tile.item is not None:
+                baseName = tile.item.name  # grab the name before wrapping it
                 tile.item = PowerUp(
                     base_item=tile.item,
                     powerup_type=matchType,
                     sprite=ResourceManager.Instance.GetItem("rainbow_powerup").convert_alpha(),
                 )
+                print(f"Powerup spawned: {tile.item.powerup_type} ({baseName}) at {preservedPos}")
 
-            #discussed: need to find tile that will hold the powerup tile instead of just clearing everything 
-            #prob use pattern similar to defining positions for T and L to specify a position that will have the result 
-            #like intersection of the lines for T and L 
-            
     return len(matched)
+
+
+def _powerupTargets(grid, pos, powerupType, partnerName):  # track what tiles are targeted by a specific powerup so they can be easily cleared
+    targets = []
+    if powerupType == "LINE4": # all in same row
+        targets = [p for p in grid.AllPositions() if p.y == pos.y]
+    elif powerupType == "LINE5": # all matching the swapped item
+        targets = [p for p in grid.AllPositions()
+                   if grid.GetTileByPosition(p).item is not None
+                   and grid.GetTileByPosition(p).item.name == partnerName]
+    else: # 3x3 area for L/T piece
+        targets = [p for p in grid.AllPositions()
+                   if abs(p.x - pos.x) <= 1 and abs(p.y - pos.y) <= 1]
+    return targets
+
+def activatePowerup(grid, win_con, pos, partnerPos):
+    queue = [pos] # queue incase there are multiple powerups that trigger
+    done = set() # list of tiles already handled (removed)
+    while queue:
+        current = queue.pop()
+        if current in done or not grid.ContainsPosition(current):
+            continue
+        item = grid.GetTileByPosition(current).item
+        if item is None:
+            continue
+        done.add(current)
+        if not isinstance(item, PowerUp):
+            _clearTile(grid, win_con, current)
+            continue
+
+        partnerItem = grid.GetTileByPosition(partnerPos).item if partnerPos is not None else None # 5long will remove all colors of its partners type 
+        partnerName = partnerItem.name if partnerItem is not None else item.name # but will fallback on own color if there is no partner for any reason
+
+        targets = _powerupTargets(grid, current, item.powerup_type, partnerName)
+        if partnerPos is not None:
+            targets.append(partnerPos) # swapped tile
+        targets.append(current) # current tile (powerup)
+        for t in targets:
+            if t in done and t != current: # skip handled
+                continue
+            other = grid.GetTileByPosition(t).item
+            if other is None:
+                continue
+            if isinstance(other, PowerUp) and t != current:
+                queue.append(t) # to handle chains going off
+            else:
+                _clearTile(grid, win_con, t)
+        partnerPos = None
+
+def activatePowerupsOnSwap(grid, win_con, pos1, pos2) -> bool: 
+    activated = False
+    for a, b in ((pos1, pos2), (pos2, pos1)):
+        item = grid.GetTileByPosition(a).item
+        if isinstance(item, PowerUp): # check for powerup
+            activatePowerup(grid, win_con, a, b) # activate if is powerup
+            activated = True
+    return activated
 
 #swap tiles at given positions, returns False if any error, True upon success
 #swap is done by changing the values of dctionary and then updating posiiton in GridTile to match its key 
