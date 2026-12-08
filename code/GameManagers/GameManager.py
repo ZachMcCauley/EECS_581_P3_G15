@@ -51,3 +51,5 @@ class GameManager:
         pass
     def OnGainControl(self):
         pass
+    def OnSurrenderControl(self):
+        pass

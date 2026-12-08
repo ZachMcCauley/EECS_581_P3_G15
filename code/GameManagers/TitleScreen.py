@@ -24,6 +24,11 @@ class TitleScreen(SelectionMenu):
                 case "QUIT":
                     self.inGameLoop = False
                     print("Should quit now")
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_c:
+            self.surrenderControl = True
+            self.owner.AddGameManager(LevelScreen)
+            gm = GameplayManager.ParseFromSaved(self.screen, self.fps)
+            self.owner.AddFormedGameManager(gm)
     def Render(self):
         screenDims = self.screen.get_size()
         self.buttons["PLAY"].SetRect(pygame.Rect(screenDims[0] * 0.4, screenDims[1] * 0.4, 512, 64))

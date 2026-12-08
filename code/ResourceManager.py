@@ -43,3 +43,4 @@ class ResourceManager:
         with open("./Resources/GameData/gameprogress.data", "w+") as f:
             for key, value in gameData.items():
                 f.write(str(key) + " " + str(value) + "\n")
+    Instance = None
