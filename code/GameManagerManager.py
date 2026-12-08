@@ -15,6 +15,7 @@ class GameManagerManager:
             # Get last element of manager stack
             manager = self.managerStack[-1]
             #level requirements are now set by the level screen when it starts gameplay (see Levels.py)
+            manager.OnGainControl()
             manager.Run()
             if manager.EndedInQuit:
                 print("Game Manager Ended By User Quit. Program should terminate now.")

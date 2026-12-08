@@ -30,7 +30,6 @@ class LevelScreen(SelectionMenu):
         for i in range(len(LEVELS)):
             self.buttons[i] = Button(MakeTextSprite(str(i + 1), 96, 96, 64), matchWidth=False)
         self.buttons["BACK"] = Button(MakeTextSprite("BACK", 256, 64, 48), matchWidth=False)
-
     def HandleSingleEvent(self, event: pygame.event.Event) -> None:
         super().HandleSingleEvent(event)
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -71,3 +70,18 @@ class LevelScreen(SelectionMenu):
             rect = self.buttons[self.hoveredRect].rect
             cursorRect = pygame.Rect(rect.x - 64, rect.centery - 32, 64, 64)
             self.screen.blit(pygame.transform.scale_by(self.resourceManager.cursorSprite, 2), cursorRect)
+    def GetHighScore(self, levelNum):
+        if levelNum in self.scores.keys():
+            return self.scores[levelNum]
+        else:
+            return None
+    def OnGainControl(self):
+        # Get game data
+        super().OnGainControl()
+        gameData = open("./Resources/GameData/gameprogress.data", "r")
+        self.scores = dict()
+        for line in gameData:
+            nums = line.split(" ")
+            self.scores[int(nums[0])] = int(nums[1])
+        for i in range(len(LEVELS)):
+            self.buttons[i].Selectable = (i == 0) or self.GetHighScore(i - 1) is not None

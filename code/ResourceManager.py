@@ -40,6 +40,6 @@ class ResourceManager:
         except:
             if level_num is not None:
                 gameData[level_num] = score
-        with open("./Resources/GameData/gameprogress.data", "w") as f:
+        with open("./Resources/GameData/gameprogress.data", "w+") as f:
             for key, value in gameData.items():
                 f.write(str(key) + " " + str(value) + "\n")

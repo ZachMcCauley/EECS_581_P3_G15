@@ -49,3 +49,5 @@ class GameManager:
     def Render(self):
         # This should never be invoked
         pass
+    def OnGainControl(self):
+        pass
