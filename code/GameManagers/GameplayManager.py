@@ -40,6 +40,8 @@ class GameplayManager(GameManager):
         self.blinkLambda = lambda : random.gauss(7000, 1000)
         self.blinkTimer = self.blinkLambda()
         self.curLevel = level_num
+        self.lastState = self.StateStr()
+        self.hasBeenStable = True
     def FormFromLevelInfo(self, level_num=None):
         self.curLevel = level_num
         filename = "./Resources/Levels/level-" + str(level_num) + ".lvl"
@@ -97,6 +99,11 @@ class GameplayManager(GameManager):
             print("Game Lost")
             self.EndLevel(False)
             return
+        # Update board state string
+        willBeStable = not hasMatches and self.grid.IsStable()
+        if not self.hasBeenStable and willBeStable:
+            self.lastState = self.StateStr()
+        self.hasBeenStable = willBeStable
         if pygame.mouse.get_pressed()[0]:
             selectingTile = self.grid.GetMousePositionInGrid()
             if self.draggedTile is not None and selectingTile is not None and self.draggedTile != selectingTile:
@@ -183,6 +190,10 @@ class GameplayManager(GameManager):
             return
         #imported here because WinLoseScreen also imports this file
         from GameManagers.WinLoseScreen import WinLoseScreen
+        try:
+            os.remove("./Resources/GameData/levelprogress.data")
+        except FileNotFoundError:
+            pass
         self.surrenderControl = True
         self.owner.AddGameManager(WinLoseScreen, won, self.curLevel, self.rem_moves)
     def DoPause(self):
@@ -212,7 +223,7 @@ class GameplayManager(GameManager):
                 won = False
         return won
     # Returns the state of the game
-    def __str__(self) -> str:
+    def StateStr(self) -> str:
         toReturn = f"Level Number:\n{self.curLevel}\n"
         toReturn += "Spaces:\n"
         for space in self.grid.AllPositions():
@@ -220,10 +231,13 @@ class GameplayManager(GameManager):
         toReturn += f"Requirements:\n{repr(self.win_con)}\n"
         toReturn += f"Moves Left:\n{self.rem_moves}"
         return toReturn
+    def __str__(self) -> str:
+        return self.lastState
     def OnSurrenderControl(self):
-        level = open("./Resources/GameData/levelprogress.data", "w")
-        level.write(str(self))
-        level.close()
+        if not (self.HasWon() or self.rem_moves <= 0):
+            level = open("./Resources/GameData/levelprogress.data", "w")
+            level.write(str(self))
+            level.close()
     @staticmethod
     def ParseFromSaved(screen, fps = 60):
         levelState = open("./Resources/GameData/levelprogress.data", "r")
@@ -255,4 +269,5 @@ class GameplayManager(GameManager):
                 case 3:
                     toReturn.rem_moves = int(line)
         levelState.close()
+        toReturn.lastState = toReturn.StateStr()
         return toReturn

@@ -15,6 +15,7 @@ class ResourceManager:
         self.cursorSprite = pygame.image.load("./Resources/Menu/Selector.png").convert_alpha()
         self.menuSprites = dict()
         self.menuSprites["PLAY"] = pygame.image.load("./Resources/Menu/PlayButton.png").convert_alpha()
+        self.menuSprites["CONTINUE"] = pygame.image.load("./Resources/Menu/ContinueButton.png").convert_alpha()
         self.menuSprites["QUIT"] = pygame.image.load("./Resources/Menu/QuitButton.png").convert_alpha()
         self.menuSprites["TITLE"] = pygame.image.load("./Resources/Menu/Title.png").convert_alpha()
         self.pauseButton = pygame.image.load("./Resources/Menu/pause.png").convert_alpha()
