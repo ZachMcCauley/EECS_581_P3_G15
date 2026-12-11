@@ -55,6 +55,7 @@ class GameplayManager(GameManager):
             file = open(filename, "r")
             # Get positions in grid
             positions = set()
+            requiredPositions = set()
             startedPositions = False
             for line in file:
                 line = line.strip("\n")
@@ -62,15 +63,25 @@ class GameplayManager(GameManager):
                     break
                 elif startedPositions:
                     # We should check our string before running eval in case it somehow contains mallicious code.
-                    if not bool(fullmatch("Vector2Int\\(\\d+, *\\d+\\)", line)):
+                    if not bool(fullmatch("Vector2Int\\(\\d+, *\\d+\\)\\*?", line)):
                         raise RuntimeError("Level line " + line + " is not safe to evaluate, and may be tampered with!")
-                    positions.add(eval(line))
+                    required = False
+                    if line.endswith("*"):
+                        required = True
+                        line = line.rstrip("*")
+                    pos = eval(line)
+                    positions.add(pos)
+                    if required:
+                        requiredPositions.add(pos)
                 elif line.startswith("Positions:"):
                     startedPositions = True
                     continue
                 else:
                     continue
             self.grid = Grid(positions)
+            # Mark required positions
+            for pos in requiredPositions:
+                self.grid.GetTileByPosition(pos).needsToBeCleared = True
             # Determine which items are in play.
             startedItems = False
             file.seek(0)
@@ -221,6 +232,11 @@ class GameplayManager(GameManager):
             self.GenerateItemForTile(pos, False)
             matches = _findMatch(self.grid)
     def HasWon(self):
+        # Check special win condition
+        for pos in self.grid.AllPositions():
+            tile = self.grid.GetTileByPosition(pos)
+            if tile.needsToBeCleared:
+                return False
         won = True
         for value in self.win_con.values():
             if value != 0:

@@ -8,7 +8,7 @@ def IndicateGridTiles(file):
     for x in range(0, 6):
         for y in range(0, 6):
             pos = Vector2Int(x, y)
-            reprStr = repr(pos) + "\n"
+            reprStr = f"{repr(pos)}{"*" if y != 0 else ""}\n"
             file.write(reprStr)
 
 def IndicateItems(file):

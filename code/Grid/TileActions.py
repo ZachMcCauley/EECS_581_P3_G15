@@ -122,11 +122,9 @@ def _findMatch(grid, minLen = 3):
 
 def _clearTile(grid, win_con, pos):
     tile = grid.GetTileByPosition(pos)
-    if tile.item is not None: # ignore if empty tile
-        tile.item.OnClear(pos)
-        if tile.item.name in win_con and win_con[tile.item.name] > 0: # dec win con score if valid item
+    if tile.item is not None and tile.item.name in win_con and win_con[tile.item.name] > 0: # dec win con score if valid item
             win_con[tile.item.name] -= 1
-    tile.item = None # remove item
+    tile.Clear()
 
 
 def clearMatch(grid, win_con, minLen = 3, powerupPos=None) -> int: #get rid of tiles that are matched from grid 
@@ -161,6 +159,7 @@ def clearMatch(grid, win_con, minLen = 3, powerupPos=None) -> int: #get rid of t
                     case _:
                         spriteName = "rainbow_powerup"
                 baseName = tile.item.name  # grab the name before wrapping it
+                tile.Clear()
                 tile.item = PowerUp(
                     spriteName,
                     powerup_type=matchType,
