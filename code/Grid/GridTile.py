@@ -40,7 +40,7 @@ class GridTile:
     def IsStable(self):
         return self.item is not None and self.item.GetDistanceFromOwner() < 0.01
     def __str__(self):
-        return f"{"*" if self.needsToBeCleared else ""}{self.item}"
+        return f"{'*' if self.needsToBeCleared else ''}{self.item}"
     def Clear(self):
         self.needsToBeCleared = False
         if self.item is not None:
