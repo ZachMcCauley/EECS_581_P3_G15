@@ -1,4 +1,6 @@
 #note: EndLevel() and the win/lose screen hookup were added by Jett Viduya, assisted by Claude Opus 5.5 (drafting + syntax), all ideas are provided by human + understood/checked (12/4/26)
+import re
+
 import pygame.mouse
 #import Grid.TileSwap
 #import Grid.TileClear
@@ -8,7 +10,7 @@ from GameManagers.GameManager import GameManager
 from Grid import TileActions
 from Grid.Grid import Grid
 from Grid.Vector2Int import Vector2Int
-from Grid.Item import Item
+from Grid.Item import Item, PowerUp
 from random import randint
 from GameManagers.PauseScreen import PauseScreen
 # Yes, I know this is bad practice. Do I care? No.
@@ -258,13 +260,25 @@ class GameplayManager(GameManager):
                     lNum = int(line)
                     toReturn = GameplayManager(screen, fps, None, None, lNum)
                 case 1:
+                    # Items
                     data = line.split("\t")
                     if not bool(fullmatch("Vector2Int\\(\\d+, *\\d+\\)", data[0])):
                         raise RuntimeError("Level line " + data[0] + " is not safe to evaluate, and may be tampered with!")
                     pos = eval(data[0])
                     spriteName = data[1]
+                    # Check for powerup
+                    powerType = None
+                    if re.fullmatch(".*->.*", spriteName):
+                        powerType = spriteName.split("->")[1]
+                        powerType = powerType.strip()
+                        spriteName = spriteName.split("->")[0]
+                        spriteName = spriteName.strip()
                     sprite = ResourceManager.Instance.GetItem(spriteName)
-                    item = Item(spriteName, sprite, 0)
+                    item = None
+                    if powerType is None:
+                        item = Item(spriteName, sprite, 0)
+                    else:
+                        item = PowerUp(spriteName, powerType, sprite)
                     toReturn.grid.GetTileByPosition(pos).item = item
                 case 2:
                     toReturn.win_con = eval(line)

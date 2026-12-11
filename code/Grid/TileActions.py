@@ -154,11 +154,17 @@ def clearMatch(grid, win_con, minLen = 3, powerupPos=None) -> int: #get rid of t
         if preservedPos is not None:
             tile = grid.GetTileByPosition(preservedPos)
             if tile.item is not None:
+                spriteName = None
+                match matchType:
+                    case "LINE4" | "LINE5":
+                        spriteName = "claw"
+                    case _:
+                        spriteName = "rainbow_powerup"
                 baseName = tile.item.name  # grab the name before wrapping it
                 tile.item = PowerUp(
-                    base_item=tile.item,
+                    spriteName,
                     powerup_type=matchType,
-                    sprite=ResourceManager.Instance.GetItem("rainbow_powerup").convert_alpha(),
+                    sprite=ResourceManager.Instance.GetItem(spriteName).convert_alpha(),
                 )
                 print(f"Powerup spawned: {tile.item.powerup_type} ({baseName}) at {preservedPos}")
 
