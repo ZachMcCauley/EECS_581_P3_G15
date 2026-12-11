@@ -28,3 +28,4 @@ class ResourceManager:
         return self.cursorSprite
     def GetCat(self, name = "catLand"):
         return self.catLand[name]
+    Instance = None
