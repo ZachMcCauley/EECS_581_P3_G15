@@ -6,6 +6,8 @@ Date: 11/11/26
 Each level has a name, how many moves the player gets, and the goal:
 how many of each piece they need to clear to win.
 To add a level, add another entry to LEVELS.
+
+Note by Ryan: You must also add a corresponding level in Resources/Levels.
 '''
 
 ROW_WIDTH = 5
@@ -17,7 +19,8 @@ LEVELS = [
     {"name": "Level 3", "moves": 15, "goal": {"piece_chat": 6, "piece_clock": 6, "piece_save": 6}},
     {"name": "Level 4", "moves": 15, "goal": {"piece_save": 12}},
     {"name": "Level 5", "moves": 20, "goal": {"piece_chat": 7, "piece_clock": 7, "piece_save": 6, "piece_notepad": 6}},
-    {"name": "Full House", "moves": 12, "goal": {}, "description" : "Clear tiles in all required spaces."}
+    {"name": "Full House", "moves": 12, "goal": {}, "description" : "Clear tiles in all required spaces."},
+    {"name": "Line Piece", "moves": 12, "goal": {}, "description" : "Clear tiles in all required spaces."}
 ]
 
 def DescribeGoalSpecial(level):
