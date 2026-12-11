@@ -20,7 +20,8 @@ LEVELS = [
     {"name": "Level 4", "moves": 15, "goal": {"piece_save": 12}},
     {"name": "Level 5", "moves": 20, "goal": {"piece_chat": 7, "piece_clock": 7, "piece_save": 6, "piece_notepad": 6}},
     {"name": "Full House", "moves": 12, "goal": {}, "description" : "Clear tiles in all required spaces."},
-    {"name": "Line Piece", "moves": 12, "goal": {}, "description" : "Clear tiles in all required spaces."}
+    {"name": "Line Piece", "moves": 13, "goal": {}, "description" : "Clear tiles in all required spaces."},
+    {"name": "Inaccessible", "moves": 12, "goal" : {}, "description" : "Clear tiles in all required spaces."}
 ]
 
 def DescribeGoalSpecial(level):
