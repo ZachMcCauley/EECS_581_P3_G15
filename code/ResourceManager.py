@@ -15,6 +15,7 @@ class ResourceManager:
         self.cursorSprite = pygame.image.load("./Resources/Menu/Selector.png").convert_alpha()
         self.menuSprites = dict()
         self.menuSprites["PLAY"] = pygame.image.load("./Resources/Menu/PlayButton.png").convert_alpha()
+        self.menuSprites["CONTINUE"] = pygame.image.load("./Resources/Menu/ContinueButton.png").convert_alpha()
         self.menuSprites["QUIT"] = pygame.image.load("./Resources/Menu/QuitButton.png").convert_alpha()
         self.menuSprites["TITLE"] = pygame.image.load("./Resources/Menu/Title.png").convert_alpha()
         self.pauseButton = pygame.image.load("./Resources/Menu/pause.png").convert_alpha()
@@ -28,4 +29,19 @@ class ResourceManager:
         return self.cursorSprite
     def GetCat(self, name = "catLand"):
         return self.catLand[name]
+    def UpdateData(self, level_num = None, score = 0):
+        gameData = {}
+        try:
+            with open("./Resources/GameData/gameprogress.data") as f:
+                for line in f:
+                    line = line.split()
+                    gameData[int(line[0])] = int(line[1])
+            if level_num is not None and score > gameData[level_num]:
+                gameData[level_num] = score
+        except:
+            if level_num is not None:
+                gameData[level_num] = score
+        with open("./Resources/GameData/gameprogress.data", "w+") as f:
+            for key, value in gameData.items():
+                f.write(str(key) + " " + str(value) + "\n")
     Instance = None

@@ -8,14 +8,18 @@ class GameManagerManager:
     #extra arguments are passed to the manager (e.g. a level's moves and goal)
     def AddGameManager(self, manager, *args):
         gm = manager(self.screen, self.fps, *args)
-        self.managerStack.append(gm)
-        gm.SetOwner(self)
+        self.AddFormedGameManager(gm)
+    def AddFormedGameManager(self, manager, *args):
+        self.managerStack.append(manager)
+        manager.SetOwner(self)
     def Run(self):
         while len(self.managerStack) > 0:
             # Get last element of manager stack
             manager = self.managerStack[-1]
             #level requirements are now set by the level screen when it starts gameplay (see Levels.py)
+            manager.OnGainControl()
             manager.Run()
+            manager.OnSurrenderControl()
             if manager.EndedInQuit:
                 print("Game Manager Ended By User Quit. Program should terminate now.")
                 break

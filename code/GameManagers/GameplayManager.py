@@ -1,3 +1,4 @@
+#note: EndLevel() and the win/lose screen hookup were added by Jett Viduya, assisted by Claude Opus 5.5 (drafting + syntax), all ideas are provided by human + understood/checked (12/4/26)
 import pygame.mouse
 #import Grid.TileSwap
 #import Grid.TileClear
@@ -15,6 +16,9 @@ from Grid.TileActions import _findMatch #we are using TileActions now instead of
 import os
 from re import fullmatch
 import random
+
+from ResourceManager import ResourceManager
+
 
 class GameplayManager(GameManager):
     def __init__(self, screen, fps = 60, moves = 10, win_con = {"piece_mail":4}, level_num = 1):
@@ -35,7 +39,11 @@ class GameplayManager(GameManager):
         self.timeSinceLastMove = 0
         self.blinkLambda = lambda : random.gauss(7000, 1000)
         self.blinkTimer = self.blinkLambda()
+        self.curLevel = level_num
+        self.lastState = self.StateStr()
+        self.hasBeenStable = True
     def FormFromLevelInfo(self, level_num=None):
+        self.curLevel = level_num
         filename = "./Resources/Levels/level-" + str(level_num) + ".lvl"
         if level_num is None or not os.path.isfile(filename):
             # Also form our grid.
@@ -83,13 +91,19 @@ class GameplayManager(GameManager):
         won = self.HasWon()
         hasMatches = len(_findMatch(self.grid, 3)) > 0
         if won and self.grid.IsStable() and not hasMatches:
-            self.inGameLoop = False
             print("Game Won")
+            self.resourceManager.UpdateData(self.curLevel) #update level completion data file
+            self.EndLevel(True)
             return
         if self.rem_moves <= 0 and self.grid.IsStable() and not hasMatches:
-            self.inGameLoop = False
             print("Game Lost")
+            self.EndLevel(False)
             return
+        # Update board state string
+        willBeStable = not hasMatches and self.grid.IsStable()
+        if not self.hasBeenStable and willBeStable:
+            self.lastState = self.StateStr()
+        self.hasBeenStable = willBeStable
         if pygame.mouse.get_pressed()[0]:
             selectingTile = self.grid.GetMousePositionInGrid()
             if self.draggedTile is not None and selectingTile is not None and self.draggedTile != selectingTile:
@@ -172,6 +186,18 @@ class GameplayManager(GameManager):
         pauseSprite = pygame.transform.scale_by(self.resourceManager.pauseButton, 2)
         self.screen.blit(pauseSprite, self.pauseRect)
         self.grid.Render(self.screen, self.gridSpace, self.timeSinceLastTick)
+    #opens the win/lose screen on top of the level; that screen decides what happens next
+    def EndLevel(self, won):
+        if self.surrenderControl:
+            return
+        #imported here because WinLoseScreen also imports this file
+        from GameManagers.WinLoseScreen import WinLoseScreen
+        try:
+            os.remove("./Resources/GameData/levelprogress.data")
+        except FileNotFoundError:
+            pass
+        self.surrenderControl = True
+        self.owner.AddGameManager(WinLoseScreen, won, self.curLevel, self.rem_moves)
     def DoPause(self):
         if not self.surrenderControl and self.inGameLoop:
             # Pause the game
@@ -192,10 +218,58 @@ class GameplayManager(GameManager):
             pos = firstMatch["positions"][0]
             self.GenerateItemForTile(pos, False)
             matches = _findMatch(self.grid)
-
     def HasWon(self):
         won = True
         for value in self.win_con.values():
             if value != 0:
                 won = False
         return won
+    # Returns the state of the game
+    def StateStr(self) -> str:
+        toReturn = f"Level Number:\n{self.curLevel}\n"
+        toReturn += "Spaces:\n"
+        for space in self.grid.AllPositions():
+            toReturn += f"{repr(space)}\t{self.grid.GetTileByPosition(space)}\n"
+        toReturn += f"Requirements:\n{repr(self.win_con)}\n"
+        toReturn += f"Moves Left:\n{self.rem_moves}"
+        return toReturn
+    def __str__(self) -> str:
+        return self.lastState
+    def OnSurrenderControl(self):
+        if not (self.HasWon() or self.rem_moves <= 0):
+            level = open("./Resources/GameData/levelprogress.data", "w")
+            level.write(str(self))
+            level.close()
+    @staticmethod
+    def ParseFromSaved(screen, fps = 60):
+        levelState = open("./Resources/GameData/levelprogress.data", "r")
+        state = -1
+        toReturn = None
+        for line in levelState:
+            line = line.strip()
+            if len(line) == 0:
+                continue
+            if line in ["Level Number:", "Spaces:", "Requirements:", "Moves Left:"]:
+                state = state+1
+                continue
+            match state:
+                case 0:
+                    # Level number
+                    lNum = int(line)
+                    toReturn = GameplayManager(screen, fps, None, None, lNum)
+                case 1:
+                    data = line.split("\t")
+                    if not bool(fullmatch("Vector2Int\\(\\d+, *\\d+\\)", data[0])):
+                        raise RuntimeError("Level line " + data[0] + " is not safe to evaluate, and may be tampered with!")
+                    pos = eval(data[0])
+                    spriteName = data[1]
+                    sprite = ResourceManager.Instance.GetItem(spriteName)
+                    item = Item(spriteName, sprite, 0)
+                    toReturn.grid.GetTileByPosition(pos).item = item
+                case 2:
+                    toReturn.win_con = eval(line)
+                case 3:
+                    toReturn.rem_moves = int(line)
+        levelState.close()
+        toReturn.lastState = toReturn.StateStr()
+        return toReturn

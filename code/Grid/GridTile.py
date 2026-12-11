@@ -36,3 +36,5 @@ class GridTile:
         return toReturn
     def IsStable(self):
         return self.item is not None and self.item.GetDistanceFromOwner() < 0.01
+    def __str__(self):
+        return str(self.item)
