@@ -278,6 +278,8 @@ class GameplayManager(GameManager):
                 case 1:
                     # Items
                     data = line.split("\t")
+                    needsClear = data[1].startswith("*")
+                    data[1] = data[1].strip("*")
                     if not bool(fullmatch("Vector2Int\\(\\d+, *\\d+\\)", data[0])):
                         raise RuntimeError("Level line " + data[0] + " is not safe to evaluate, and may be tampered with!")
                     pos = eval(data[0])
@@ -295,7 +297,9 @@ class GameplayManager(GameManager):
                         item = Item(spriteName, sprite, 0)
                     else:
                         item = PowerUp(spriteName, powerType, sprite)
-                    toReturn.grid.GetTileByPosition(pos).item = item
+                    tile = toReturn.grid.GetTileByPosition(pos)
+                    tile.item = item
+                    tile.needsToBeCleared = needsClear
                 case 2:
                     toReturn.win_con = eval(line)
                 case 3:
