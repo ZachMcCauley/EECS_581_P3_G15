@@ -12,7 +12,8 @@ import pygame
 from GameManagers.SelectionMenu import SelectionMenu
 from GameManagers.GameplayManager import GameplayManager
 from Prefabs.Button import Button
-from Levels import LEVELS, DescribeGoal
+from Levels import LEVELS, DescribeGoal, ROW_WIDTH, DescribeGoalSpecial
+
 
 #makes a simple outlined box with text in it to use as a button sprite
 def MakeTextSprite(text, width, height, fontSize):
@@ -54,16 +55,17 @@ class LevelScreen(SelectionMenu):
         self.screen.blit(title, title.get_rect(center=(screenDims[0] / 2, screenDims[1] * 0.2)))
         #level buttons in a row across the middle
         spacing = 160   #wide enough gap for the cursor between buttons
-        startX = screenDims[0] / 2 - (len(LEVELS) * spacing - (spacing - 96)) / 2
+        startX = screenDims[0] / 2 - (ROW_WIDTH * spacing - (spacing - 96)) / 2
         for i in range(len(LEVELS)):
-            self.buttons[i].SetRect(pygame.Rect(startX + i * spacing, screenDims[1] * 0.4, 96, 96))
+            height_offset = i // 5
+            self.buttons[i].SetRect(pygame.Rect(startX + (i % ROW_WIDTH) * spacing, screenDims[1] * 0.3 + (height_offset * spacing), 96, 96))
         self.buttons["BACK"].SetRect(pygame.Rect(screenDims[0] / 2 - 128, screenDims[1] * 0.75, 256, 64))
         for button in self.buttons.values():
             button.Render(self.screen)
         #show the hovered level's details under the row, with the cursor beside its button
         if self.hoveredRect not in ("NONE", "BACK"):
             level = LEVELS[self.hoveredRect]
-            info = f"{level['name']}: {level['moves']} moves, clear {DescribeGoal(level['goal'])}"
+            info = f"{level['name']}: {level['moves']} moves, {DescribeGoalSpecial(level)}"
             text = self.font.render(info, True, (255, 255, 255))
             self.screen.blit(text, text.get_rect(center=(screenDims[0] / 2, screenDims[1] * 0.6)))
         if self.hoveredRect != "NONE":

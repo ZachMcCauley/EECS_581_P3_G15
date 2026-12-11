@@ -8,6 +8,8 @@ how many of each piece they need to clear to win.
 To add a level, add another entry to LEVELS.
 '''
 
+ROW_WIDTH = 5
+
 LEVELS = [
     #level 1 matches the original default (10 moves, 4 mail pieces)
     {"name": "Level 1", "moves": 10, "goal": {"piece_mail": 3, "piece_recycle bin": 3}},
@@ -15,7 +17,14 @@ LEVELS = [
     {"name": "Level 3", "moves": 15, "goal": {"piece_chat": 6, "piece_clock": 6, "piece_save": 6}},
     {"name": "Level 4", "moves": 15, "goal": {"piece_save": 12}},
     {"name": "Level 5", "moves": 20, "goal": {"piece_chat": 7, "piece_clock": 7, "piece_save": 6, "piece_notepad": 6}},
+    {"name": "Full House", "moves": 12, "goal": {}, "description" : "Clear tiles in all required spaces."}
 ]
+
+def DescribeGoalSpecial(level):
+    if "description" in level.keys():
+        return level["description"]
+    else:
+        return "clear " + DescribeGoal(level["goal"])
 
 #turns a goal like {"piece_mail": 4} into "4 mail" for showing on screen
 def DescribeGoal(goal):
