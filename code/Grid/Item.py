@@ -35,5 +35,11 @@ class Item:
 
 class PowerUp(Item):
     def __init__(self, base_item: Item, powerup_type: str, sprite = None):
+        #super().__init__(base_item.name, sprite if sprite is not None else base_item.unscaledSprite)
         super().__init__(base_item.name, sprite if sprite is not None else base_item.unscaledSprite)
         self.powerup_type = powerup_type
+
+    def __eq__(self, other) -> bool:
+        return self is other
+    def __ne__(self, other) -> bool:
+        return self is not other

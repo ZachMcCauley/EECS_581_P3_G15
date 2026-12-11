@@ -109,14 +109,16 @@ class GameplayManager(GameManager):
             if self.draggedTile is not None and selectingTile is not None and self.draggedTile != selectingTile:
                 t1 = self.grid.GetTileByPosition(self.draggedTile)
                 t2 = self.grid.GetTileByPosition(selectingTile)
-                TileActions.callTileSwap(t1, t2)
-                if TileActions.clearMatch(self.grid, self.win_con) == 0: #no matches were made
-                    TileActions.callTileSwap(t1, t2) #revert to previous state
-                else:
-                    self.draggedTile = None
-                    self.canSelectTile = False
-                    self.rem_moves -= 1
-                    self.timeSinceLastMove = 0
+                swapped = TileActions.callTileSwap(t1, t2)
+                if swapped:  # makes sure the tiles can be swapped for powerup activation.
+                    activated = TileActions.activatePowerupsOnSwap(self.grid, self.win_con, self.draggedTile, selectingTile)
+                    if not activated and TileActions.clearMatch(self.grid, self.win_con, powerupPos=selectingTile) == 0: #no matches or powerups
+                        TileActions.callTileSwap(t1, t2) #revert to previous state
+                    else:
+                        self.draggedTile = None
+                        self.canSelectTile = False
+                        self.rem_moves -= 1
+                        self.timeSinceLastMove = 0
             elif self.canSelectTile:
                 self.draggedTile = selectingTile
         else:
