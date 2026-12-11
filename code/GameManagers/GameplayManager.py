@@ -121,7 +121,7 @@ class GameplayManager(GameManager):
                         self.canSelectTile = False
                         self.rem_moves -= 1
                         self.timeSinceLastMove = 0
-            elif self.canSelectTile:
+            elif self.canSelectTile and self.hasBeenStable:
                 self.draggedTile = selectingTile
         else:
             self.draggedTile = None
