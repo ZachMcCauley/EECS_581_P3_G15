@@ -23,7 +23,7 @@ from ResourceManager import ResourceManager
 
 
 class GameplayManager(GameManager):
-    def __init__(self, screen, fps = 60, moves = 10, win_con = {"piece_mail":4}, level_num = 1):
+    def __init__(self, screen, fps = 60, moves = 10, win_con = {"piece_mail":4}, level_num = 1, time = None):
         super().__init__(screen, fps)
         # Define our constants first
         # Percentage of the window that the grid occupies for rendering
@@ -44,6 +44,10 @@ class GameplayManager(GameManager):
         self.curLevel = level_num
         self.lastState = self.StateStr()
         self.hasBeenStable = True
+        self.timeLeft = None
+        if time is not None:
+            # 1000 ms grace period
+            self.timeLeft = time + 1000
     def FormFromLevelInfo(self, level_num=None):
         self.curLevel = level_num
         filename = "./Resources/Levels/level-" + str(level_num) + ".lvl"
@@ -108,7 +112,7 @@ class GameplayManager(GameManager):
             self.resourceManager.UpdateData(self.curLevel) #update level completion data file
             self.EndLevel(True)
             return
-        if self.rem_moves <= 0 and self.grid.IsStable() and not hasMatches:
+        if (self.rem_moves <= 0 or (self.timeLeft is not None and self.timeLeft < 0)) and self.grid.IsStable() and not hasMatches:
             print("Game Lost")
             self.EndLevel(False)
             return
@@ -145,6 +149,9 @@ class GameplayManager(GameManager):
             self.blinkTimer -= self.timeSinceLastTick
         if self.blinkTimer < -200:
             self.blinkTimer = self.blinkLambda()
+        # Update time left
+        if self.timeLeft is not None:
+            self.timeLeft -= self.timeSinceLastTick
         self.CheckAllTilesItems()
         self.Render()
         return
@@ -187,7 +194,7 @@ class GameplayManager(GameManager):
             catName = "catLandBazingaWaow"
         elif self.combo >= 2:
             catName = "catLandBazinga"
-        elif self.rem_moves <= 0:
+        elif self.rem_moves <= 0 or (self.timeLeft is not None and self.timeLeft < 5000):
             catName = "catLandEvil"
         elif self.HasWon():
             catName = "catLandGood"
@@ -213,6 +220,9 @@ class GameplayManager(GameManager):
         self.owner.AddGameManager(WinLoseScreen, won, self.curLevel, self.rem_moves)
     def DoPause(self):
         if not self.surrenderControl and self.inGameLoop:
+            # Pausing reduces timer by 5 sec
+            if self.timeLeft is not None:
+                self.timeLeft -= 5000
             # Pause the game
             self.surrenderControl = True
             self.owner.AddGameManager(PauseScreen)

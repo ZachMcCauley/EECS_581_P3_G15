@@ -46,7 +46,7 @@ class LevelScreen(SelectionMenu):
         level = LEVELS[index]
         self.surrenderControl = True
         #copy the goal so playing a level doesn't change the level list
-        self.owner.AddGameManager(GameplayManager, level["moves"], dict(level["goal"]), index)
+        self.owner.AddGameManager(GameplayManager, level["moves"], dict(level["goal"]), index, level["time"] if "time" in level.keys() else None)
 
     def Render(self):
         screenDims = self.screen.get_size()

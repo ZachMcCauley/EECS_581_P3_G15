@@ -21,14 +21,18 @@ LEVELS = [
     {"name": "Level 5", "moves": 20, "goal": {"piece_chat": 7, "piece_clock": 7, "piece_save": 6, "piece_notepad": 6}},
     {"name": "Full House", "moves": 12, "goal": {}, "description" : "Clear tiles in all required spaces."},
     {"name": "Line Piece", "moves": 13, "goal": {}, "description" : "Clear tiles in all required spaces."},
-    {"name": "Inaccessible", "moves": 12, "goal" : {}, "description" : "Clear tiles in all required spaces."}
+    {"name": "Inaccessible", "moves": 12, "goal" : {}, "description" : "Clear tiles in all required spaces."},
+    {"name": "Time Attack", "moves": 15, "goal" : {"piece_clock": 24}, "time" : 60000}
 ]
 
 def DescribeGoalSpecial(level):
     if "description" in level.keys():
         return level["description"]
     else:
-        return "clear " + DescribeGoal(level["goal"])
+        time = ""
+        if "time" in level.keys():
+            time = f" in {level["time"] // 60000}:{((level["time"] // 1000) % 60):02}"
+        return "clear " + DescribeGoal(level["goal"]) + time
 
 #turns a goal like {"piece_mail": 4} into "4 mail" for showing on screen
 def DescribeGoal(goal):

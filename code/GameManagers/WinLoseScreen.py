@@ -67,7 +67,7 @@ class WinLoseScreen(SelectionMenu):
         from GameManagers.GameplayManager import GameplayManager
         level = LEVELS[index]
         #copy the goal so playing a level doesn't change the level list
-        newLevel = GameplayManager(self.screen, self.fps, level["moves"], dict(level["goal"]), index)
+        newLevel = GameplayManager(self.screen, self.fps, level["moves"], dict(level["goal"]), index, level["time"] if "time" in level.keys() else None)
         newLevel.SetOwner(self.owner)
         self.owner.managerStack[-2] = newLevel
         self.inGameLoop = False
