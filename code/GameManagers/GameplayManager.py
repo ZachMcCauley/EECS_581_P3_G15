@@ -42,13 +42,13 @@ class GameplayManager(GameManager):
         self.blinkLambda = lambda : random.gauss(7000, 1000)
         self.blinkTimer = self.blinkLambda()
         self.curLevel = level_num
-        self.lastState = self.StateStr()
         self.hasBeenStable = True
         self.timeLeft = None
         if time is not None:
             # 1000 ms grace period
             self.timeLeft = time + 1000
         self.font = pygame.font.Font(None, 128)
+        self.lastState = self.StateStr()
     def FormFromLevelInfo(self, level_num=None):
         self.curLevel = level_num
         filename = "./Resources/Levels/level-" + str(level_num) + ".lvl"
@@ -281,10 +281,10 @@ class GameplayManager(GameManager):
         for space in self.grid.AllPositions():
             toReturn += f"{repr(space)}\t{self.grid.GetTileByPosition(space)}\n"
         toReturn += f"Requirements:\n{repr(self.win_con)}\n"
-        toReturn += f"Moves Left:\n{self.rem_moves}"
+        toReturn += f"Moves Left:\n{self.rem_moves}\n"
         return toReturn
     def __str__(self) -> str:
-        return self.lastState
+        return self.lastState + f"Time Left:\n{self.timeLeft}"
     def OnSurrenderControl(self):
         if not (self.HasWon() or self.rem_moves <= 0):
             level = open("./Resources/GameData/levelprogress.data", "w")
@@ -299,7 +299,7 @@ class GameplayManager(GameManager):
             line = line.strip()
             if len(line) == 0:
                 continue
-            if line in ["Level Number:", "Spaces:", "Requirements:", "Moves Left:"]:
+            if line in ["Level Number:", "Spaces:", "Requirements:", "Moves Left:", "Time Left:"]:
                 state = state+1
                 continue
             match state:
@@ -336,6 +336,11 @@ class GameplayManager(GameManager):
                     toReturn.win_con = eval(line)
                 case 3:
                     toReturn.rem_moves = int(line)
+                case 4:
+                    try:
+                        toReturn.timeLeft = int(line)
+                    except ValueError:
+                        toReturn.timeLeft = None
         levelState.close()
         toReturn.lastState = toReturn.StateStr()
         return toReturn
