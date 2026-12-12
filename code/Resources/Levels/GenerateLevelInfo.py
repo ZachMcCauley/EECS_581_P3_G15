@@ -5,10 +5,10 @@ import os
 
 def IndicateGridTiles(file):
     file.write("Positions:\n")
-    for x in range(0, 10):
-        for y in range(0, 10):
+    for x in range(0, 12):
+        for y in range(0, 12):
             pos = Vector2Int(x, y)
-            reprStr = f"{repr(pos)}\n"
+            reprStr = f"{repr(pos)}{'*' if (y == 12 and x & 1 == 0) or (y == 10 and x & 1 == 1) else ''}\n"
             file.write(reprStr)
 
 def IndicateItems(file):

@@ -48,6 +48,7 @@ class GameplayManager(GameManager):
         if time is not None:
             # 1000 ms grace period
             self.timeLeft = time + 1000
+        self.font = pygame.font.Font(None, 128)
     def FormFromLevelInfo(self, level_num=None):
         self.curLevel = level_num
         filename = "./Resources/Levels/level-" + str(level_num) + ".lvl"
@@ -203,6 +204,27 @@ class GameplayManager(GameManager):
         catSprite = self.resourceManager.GetCat(catName)
         catSprite = pygame.transform.scale_by(catSprite, (self.screen.get_size()[0] / catSprite.get_width()))
         self.screen.blit(catSprite, (0, (self.screen.get_size()[1] - catSprite.get_height()) / 2))
+        # Render goals
+        offset = 96
+        for goal in self.win_con.keys():
+            if self.win_con[goal] != 0:
+                itemSprite = self.resourceManager.GetItem(goal)
+                itemSprite = pygame.transform.scale_by(itemSprite, (96 / itemSprite.get_width()))
+                positionRect = pygame.rect.Rect(self.screen.get_width() - 112 , self.screen.get_height() - 16 - offset, 96, 96)
+                textRect = pygame.rect.Rect(self.screen.get_width() - 240, self.screen.get_height() - 16 - offset, 96, 96)
+                self.screen.blit(itemSprite, positionRect)
+                # Print the number of items to clear
+                renderText = self.font.render(str(self.win_con[goal]), True, (255, 255, 255))
+                self.screen.blit(renderText, textRect)
+                offset += 96
+        # End render goals
+        # Render time limit
+        if self.timeLeft is not None:
+            timerText = f"{self.timeLeft // 60000}:{((self.timeLeft // 1000) % 60):02}"
+            textRect = pygame.rect.Rect(self.screen.get_width() - 16 - len(timerText) * 44, self.screen.get_height() - 16 - offset, 112, 96)
+            timer = self.font.render(timerText, True, (255, 255, 255))
+            self.screen.blit(timer, textRect)
+        # End render time limit
         pauseSprite = pygame.transform.scale_by(self.resourceManager.pauseButton, 2)
         self.screen.blit(pauseSprite, self.pauseRect)
         self.grid.Render(self.screen, self.gridSpace, self.timeSinceLastTick)
